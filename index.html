@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konstitutsiya Barabani</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: #ffffff;
+            color: #333333;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #startScreen {
+            position: fixed;
+            inset: 0;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        #startBtn {
+            background: #ffffff;
+            color: #222;
+            border: 2px solid #999;
+            padding: 18px 60px;
+            font-size: 2rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: transform 0.15s, background 0.15s;
+        }
+
+        #startBtn:hover {
+            background: #f5f5f5;
+            transform: scale(1.03);
+        }
+
+        #countdownOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 9rem;
+            font-weight: bold;
+            color: #222;
+            z-index: 90;
+        }
+
+        .top-timer {
+            position: fixed;
+            top: 15px;
+            left: 20px;
+            font-size: 1.4rem;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .wheel-stage {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .arrow-pointer {
+            position: relative;
+            width: 52px;
+            height: 45px;
+            flex-shrink: 0;
+            margin-right: 6px;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2));
+            z-index: 10;
+        }
+
+        canvas {
+            display: block;
+            flex-shrink: 0;
+            --size: min(620px, 74vh, calc(100vw - 100px));
+            width: var(--size);
+            height: var(--size);
+        }
+
+        .bottom-center {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+        }
+
+        .spin-btn {
+            background: #ffffff;
+            color: #222;
+            border: 1.5px solid #888;
+            border-radius: 6px;
+            padding: 8px 48px;
+            font-size: 1.35rem;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: background 0.15s;
+        }
+
+        .spin-btn:hover {
+            background: #f2f2f2;
+        }
+
+        .spin-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .bottom-left {
+            position: fixed;
+            bottom: 16px;
+            left: 18px;
+            z-index: 20;
+        }
+
+        .icon-circle-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: #2b2b2b;
+            color: #fff;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .bottom-right {
+            position: fixed;
+            bottom: 16px;
+            right: 18px;
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            z-index: 20;
+        }
+
+        .plain-icon-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #222;
+        }
+
+        #resultModal, #endScreen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 60px 20px 80px;
+            text-align: center;
+            overflow-y: auto;
+            z-index: 80;
+            background: linear-gradient(135deg, #fff7d6, #ffe3ef, #dff1ff);
+        }
+
+        .modal-content {
+            margin: auto 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+        }
+
+        .question-box {
+            width: 100%;
+            max-width: 950px;
+            background: var(--q-color, #0072bc);
+            border: 6px solid #ffffff;
+            border-radius: 24px;
+            padding: 36px 24px 44px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+            animation: pop 0.35s ease-out;
+        }
+
+        .question-box.answer {
+            background: linear-gradient(135deg, #0b7a3b, #12934a);
+            border-color: #ffd54a;
+        }
+
+        @keyframes pop {
+            from { transform: scale(0.85); }
+            to   { transform: scale(1); }
+        }
+
+        #cardTitle {
+            display: inline-block;
+            background: #ffd54a;
+            color: #222;
+            font-weight: bold;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            padding: 7px 22px;
+            margin-bottom: 22px;
+        }
+
+        #selectedQuestionText {
+            font-size: clamp(1.5rem, 3.5vw, 3.2rem);
+            font-weight: bold;
+            color: #ffffff;
+            line-height: 1.35;
+        }
+
+        #answerBtn, #restartBtn {
+            background: #ff8a00;
+            color: #222;
+            border: 4px solid #ffffff;
+            border-radius: 40px;
+            padding: 14px 45px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+        }
+
+        #endScreen h1 {
+            font-size: clamp(2rem, 6vw, 4rem);
+            color: #6a2c91;
+        }
+
+        /* Taymer va tugmalar savol oynasi ustida ham ishlaydi */
+        .top-timer, .bottom-left, .bottom-right { z-index: 85; }
+    </style>
+</head>
+<body>
+
+    <div id="startScreen">
+        <button id="startBtn">START</button>
+    </div>
+
+    <div id="countdownOverlay">3</div>
+
+    <div class="top-timer" id="timerDisplay">0:00</div>
+
+    <div class="wheel-stage">
+        <svg class="arrow-pointer" viewBox="0 0 70 60">
+            <polygon points="4,18 36,18 36,5 66,30 36,55 36,42 4,42" fill="#f4f4f4" stroke="#999999" stroke-width="2.5"/>
+        </svg>
+        <canvas id="wheelCanvas" width="700" height="700"></canvas>
+    </div>
+
+    <div class="bottom-center">
+        <button class="spin-btn" id="spinBtn">Spin It</button>
+    </div>
+
+    <div class="bottom-left">
+        <button class="icon-circle-btn" id="pauseTimerBtn" title="Taymerni to'xtatish">❚❚</button>
+    </div>
+
+    <div class="bottom-right">
+        <button class="plain-icon-btn" id="muteBtn" title="Ovoz">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="2.2">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path id="soundWave1" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path id="soundWave2" d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+        </button>
+        <button class="plain-icon-btn" id="fsBtn" title="To'liq ekran">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="2.2">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+        </button>
+    </div>
+
+    <div id="resultModal">
+        <div class="modal-content">
+            <div class="question-box" id="questionBox">
+                <div id="cardTitle"></div>
+                <div id="selectedQuestionText"></div>
+            </div>
+            <button id="answerBtn">To'g'ri javob</button>
+        </div>
+    </div>
+
+    <div id="endScreen">
+        <div class="modal-content">
+            <h1>🎉 O'yin tugadi!</h1>
+            <button id="restartBtn">Qaytadan boshlash</button>
+        </div>
+    </div>
+
+    <audio id="bgMusic" src="muzik.mp3" preload="auto" loop></audio>
+
+    <script>
+        // Savollar va ularning aniq to'g'ri javoblari
+        const items = [
+            { label: "1-savol", question: "1992-yilda Konstitutsiyani kim qabul qilgan?", answer: "Oliy Kengash deputatlari." },
+            { label: "2-savol", question: "2023-yilgi yangi tahrir qanday yo’l bilan qabul qilingan?", answer: "Umumxalq referendumida, to’g’ridan-to’g’ri ovoz berish orqali." },
+            { label: "3-savol", question: "Referendum qachon o’tkazilgan?", answer: "2023-yil 30-aprelda." },
+            { label: "4-savol", question: "Yangi tahrir qachondan kuchga kirgan?", answer: "2023-yil 1-maydan." },
+            { label: "5-savol", question: "Referendumda qatnashganlarning necha foizi yangi tahrirni yoqlagan?", answer: "90,21 foizi." },
+            { label: "6-savol", question: "Yangi tahrirda moddalar soni nechtaga ko’paydi?", answer: "27 taga (128 tadan 155 taga)." },
+            { label: "7-savol", question: "Normalar soni nechtadan nechtaga oshdi?", answer: "275 tadan 434 taga." },
+            { label: "8-savol", question: "Yangi tahrirdan oldin Konstitutsiyaga necha marta o’zgartish kiritilgan?", answer: "15 marta." },
+            { label: "9-savol", question: "Konstitutsiyaning 1-moddasiga ko’ra O’zbekiston qanday davlat?", answer: "Suveren, demokratik, huquqiy, ijtimoiy va dunyoviy davlat." },
+            { label: "10-savol", question: "Qaysi moddaga ko’ra 1-moddadagi qoidalarni qayta ko’rib chiqish mumkin emas?", answer: "154-moddaga ko’ra." },
+            { label: "11-savol", question: "“Ijtimoiy davlat” nimani bildiradi?", answer: "Sifatli ta’lim, tibbiy xizmat va ijtimoiy himoyani kafolatlashni." },
+            { label: "12-savol", question: "Sud qarorisiz shaxsni ushlab turish muddati eng ko’pi bilan necha soat?", answer: "48 soat." },
+            { label: "13-savol", question: "Yangi tahrirda qaysi jazo turi butunlay taqiqlandi?", answer: "O’lim jazosi." },
+            { label: "14-savol", question: "Davlat hokimiyati qaysi uch tarmoqqa bo’linadi?", answer: "Qonun chiqaruvchi, ijro etuvchi va sud hokimiyatiga." },
+            { label: "15-savol", question: "Konstitutsiya “to’g’ridan-to’g’ri amal qiladi” degani nimani anglatadi?", answer: "Uning normalari alohida qonunsiz, bevosita qo’llanilishini." }
+        ];
+
+        // Har bir savolning o'z rangi (yashil rang faqat javob uchun)
+        const sectorColors = [
+            "#0072bc", "#b51923", "#a85a14", "#6a2c91", "#00707a",
+            "#b84a00", "#2e4053", "#ad1457", "#283593", "#6d4c41",
+            "#7b1fa2", "#1565c0", "#c62828", "#455a64", "#8a6100"
+        ];
+        items.forEach((item, i) => item.color = sectorColors[i % sectorColors.length]);
+
+        let activeItems = [...items];
+        let currentRotation = 0;
+        let isSpinning = false;
+        let isMuted = false;
+
+        let secondsElapsed = 0;
+        let timerPaused = false;
+        let timerInterval = null;
+        let currentSelectedItem = null;
+        let showingAnswer = false;
+
+        const canvas = document.getElementById("wheelCanvas");
+        const ctx = canvas.getContext("2d");
+        const bgMusic = document.getElementById("bgMusic");
+
+        function drawWheel(rotationAngle = 0) {
+            const count = activeItems.length;
+            const center = canvas.width / 2;
+            const outerRadius = center - 12;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(center, center, outerRadius + 6, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.shadowColor = "rgba(0,0,0,0.28)";
+            ctx.shadowBlur = 12;
+            ctx.fill();
+            ctx.strokeStyle = "#b0b0b0";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+
+            if (count === 0) return;
+
+            const arc = (Math.PI * 2) / count;
+
+            for (let i = 0; i < count; i++) {
+                const startAngle = rotationAngle + i * arc;
+                const endAngle = startAngle + arc;
+
+                ctx.beginPath();
+                ctx.moveTo(center, center);
+                ctx.arc(center, center, outerRadius, startAngle, endAngle);
+                ctx.closePath();
+
+                ctx.fillStyle = activeItems[i].color;
+                ctx.fill();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Yozuv radius bo'ylab: chapdagi strelka oldida doim to'g'ri o'qiladi
+                const midAngle = startAngle + arc / 2;
+                const textRadius = outerRadius - 70;
+
+                ctx.save();
+                ctx.translate(
+                    center + Math.cos(midAngle) * textRadius,
+                    center + Math.sin(midAngle) * textRadius
+                );
+                ctx.rotate(midAngle + Math.PI);
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 24px Arial";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(activeItems[i].label, 0, 0);
+                ctx.restore();
+            }
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(center, center, 52, 0, Math.PI * 2);
+            ctx.fillStyle = "#f2f2f2";
+            ctx.shadowColor = "rgba(0,0,0,0.3)";
+            ctx.shadowBlur = 8;
+            ctx.fill();
+            ctx.strokeStyle = "#888888";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(center, center, 38, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+            ctx.strokeStyle = "#bbbbbb";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function startClock() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!timerPaused) {
+                    secondsElapsed++;
+                    const mins = Math.floor(secondsElapsed / 60);
+                    const secs = secondsElapsed % 60;
+                    document.getElementById("timerDisplay").innerText =
+                        `${mins}:${secs < 10 ? "0" + secs : secs}`;
+                }
+            }, 1000);
+        }
+
+        // Musiqa to'xtagan joyidan davom etadi; tugasa "loop" boshidan boshlaydi
+        function playMusic() {
+            bgMusic.play().catch(() => {});
+        }
+
+        function lockSpin() {
+            isSpinning = true;
+            document.getElementById("spinBtn").disabled = true;
+            playMusic();
+        }
+
+        function triggerCountdownAndSpin() {
+            if (isSpinning) return;
+            lockSpin();
+
+            const cdOverlay = document.getElementById("countdownOverlay");
+            let count = 3;
+            cdOverlay.innerText = count;
+            cdOverlay.style.display = "flex";
+
+            const countdownTimer = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    cdOverlay.innerText = count;
+                } else {
+                    clearInterval(countdownTimer);
+                    cdOverlay.style.display = "none";
+                    spinTheWheel();
+                }
+            }, 1000);
+        }
+
+        function triggerDirectSpin() {
+            if (isSpinning || activeItems.length === 0) return;
+            lockSpin();
+            spinTheWheel();
+        }
+
+        function spinTheWheel() {
+            const TWO_PI = Math.PI * 2;
+            const count = activeItems.length;
+            const arc = TWO_PI / count;
+            const chosenIndex = Math.floor(Math.random() * count);
+
+            // Har safar 5 va 13 soniya oralig'ida tasodifiy vaqt
+            const duration = 5000 + Math.random() * 8000;
+
+            // Vaqt uzunroq bo'lsa tezroq aylanadi: sekundiga 0.6 dan 1.4 aylanagacha
+            const peakSpeed = 0.6 + 0.8 * (duration - 5000) / 8000;
+            const ACCEL = 0.15; // vaqtning 15% i tezlashishga, qolgani sekin to'xtashga
+            const AREA = ACCEL / 2 + (1 - ACCEL) / 3;
+
+            const startRotation = currentRotation;
+            const target = Math.PI - (chosenIndex * arc + arc / 2);
+            const offset = (((target - startRotation) % TWO_PI) + TWO_PI) % TWO_PI;
+            const wantedTurns = peakSpeed * (duration / 1000) * AREA;
+            const fullTurns = Math.max(1, Math.round(wantedTurns - offset / TWO_PI));
+            const totalDelta = offset + TWO_PI * fullTurns;
+
+            function progress(t) {
+                if (t < ACCEL) return t * t / (2 * ACCEL) / AREA;
+                const u = (t - ACCEL) / (1 - ACCEL);
+                return (ACCEL / 2 + (1 - ACCEL) * (1 - Math.pow(1 - u, 3)) / 3) / AREA;
+            }
+
+            let startTime = null;
+
+            function animate(now) {
+                if (startTime === null) startTime = now;
+                const t = Math.min((now - startTime) / duration, 1);
+                // Tez tezlashadi, keyin uzoq va sekin to'xtaydi
+                const angle = startRotation + totalDelta * progress(t);
+                drawWheel(angle);
+
+                if (t < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    currentRotation = angle % TWO_PI;
+                    bgMusic.pause();
+                    currentSelectedItem = activeItems[chosenIndex];
+                    // Qaysi raqamda to'xtaganini ko'rish uchun qisqa pauza
+                    setTimeout(showQuestion, 700);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function showCard(title, text, isAnswer) {
+            const box = document.getElementById("questionBox");
+            box.classList.toggle("answer", isAnswer);
+            box.style.setProperty("--q-color", currentSelectedItem.color);
+            // Animatsiyani qayta ishga tushirish
+            box.style.animation = "none";
+            void box.offsetWidth;
+            box.style.animation = "";
+            document.getElementById("cardTitle").innerText = title;
+            document.getElementById("selectedQuestionText").innerText = text;
+        }
+
+        function showQuestion() {
+            activeItems.splice(activeItems.indexOf(currentSelectedItem), 1);
+            isSpinning = false;
+            showingAnswer = false;
+            document.getElementById("answerBtn").innerText = "To'g'ri javob";
+            showCard(currentSelectedItem.label, currentSelectedItem.question, false);
+            document.getElementById("resultModal").style.display = "flex";
+        }
+
+        document.getElementById("startBtn").addEventListener("click", () => {
+            const docEl = document.documentElement;
+            if (docEl.requestFullscreen) {
+                docEl.requestFullscreen().catch(() => {});
+            } else if (docEl.webkitRequestFullscreen) {
+                docEl.webkitRequestFullscreen();
+            }
+
+            document.getElementById("startScreen").style.display = "none";
+            drawWheel(0);
+            startClock();
+            triggerCountdownAndSpin(); // Faqat boshida START bosilganda 3, 2, 1 chiqadi
+        });
+
+        document.getElementById("spinBtn").addEventListener("click", triggerDirectSpin);
+
+        document.getElementById("answerBtn").addEventListener("click", () => {
+            const modal = document.getElementById("resultModal");
+            if (!showingAnswer) {
+                showingAnswer = true;
+                showCard("✅ To'g'ri javob", currentSelectedItem.answer, true);
+                document.getElementById("answerBtn").innerText = "Keyingisi ➜";
+                return;
+            }
+
+            modal.style.display = "none";
+            document.getElementById("spinBtn").disabled = false;
+
+            if (activeItems.length === 0) {
+                clearInterval(timerInterval);
+                document.getElementById("spinBtn").disabled = true;
+                document.getElementById("endScreen").style.display = "flex";
+                return;
+            }
+
+            // Bosilishi bilan musiqa davom etadi va baraban aylanadi
+            drawWheel(currentRotation);
+            triggerDirectSpin();
+        });
+
+        document.getElementById("restartBtn").addEventListener("click", () => {
+            document.getElementById("endScreen").style.display = "none";
+            activeItems = [...items];
+            secondsElapsed = 0;
+            document.getElementById("timerDisplay").innerText = "0:00";
+            drawWheel(currentRotation);
+            startClock();
+            triggerCountdownAndSpin();
+        });
+
+        document.getElementById("pauseTimerBtn").addEventListener("click", function () {
+            timerPaused = !timerPaused;
+            this.innerText = timerPaused ? "▶" : "❚❚";
+        });
+
+        document.getElementById("muteBtn").addEventListener("click", () => {
+            isMuted = !isMuted;
+            bgMusic.muted = isMuted;
+            document.getElementById("soundWave1").style.display = isMuted ? "none" : "block";
+            document.getElementById("soundWave2").style.display = isMuted ? "none" : "block";
+        });
+
+        document.getElementById("fsBtn").addEventListener("click", () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        });
+
+        drawWheel(0);
+    </script>
+</body>
+</html>
