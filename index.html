@@ -335,14 +335,21 @@
             { label: "12-savol", question: "Sud qarorisiz shaxsni ushlab turish muddati eng ko’pi bilan necha soat?", answer: "48 soat." },
             { label: "13-savol", question: "Yangi tahrirda qaysi jazo turi butunlay taqiqlandi?", answer: "O’lim jazosi." },
             { label: "14-savol", question: "Davlat hokimiyati qaysi uch tarmoqqa bo’linadi?", answer: "Qonun chiqaruvchi, ijro etuvchi va sud hokimiyatiga." },
-            { label: "15-savol", question: "Konstitutsiya “to’g’ridan-to’g’ri amal qiladi” degani nimani anglatadi?", answer: "Uning normalari alohida qonunsiz, bevosita qo’llanilishini." }
+            { label: "15-savol", question: "Konstitutsiya “to’g’ridan-to’g’ri amal qiladi” degani nimani anglatadi?", answer: "Uning normalari alohida qonunsiz, bevosita qo’llanilishini." },
+            { label: "16-savol", question: "Kishiga uch marta beriladi: birinchi ikki marta bepul, ammo uchinchi marta yoki undan keyin pul to’lash kerak bo’ladi. U nima?", answer: "Tish." },
+            { label: "17-savol", question: "Qaysi yegulikni pishirishda qancha tuz solsa ham, u sho’r bo’lib ketmaydi?", answer: "Tuxum." },
+            { label: "18-savol", question: "Hamma narsani ko’rayotganda uni ko’rmaysiz. Hech narsani ko’rmaganda esa uni ko’ra olasiz. U nima?", answer: "Qorong’ilik." },
+            { label: "19-savol", question: "Kelmasdan turib ketadi, ketmasdan turib keladi. U nima?", answer: "Xotira." },
+            { label: "20-savol", question: "Toqqa boradi, tog’dan keladi, lekin bir joyda turadi. U nima?", answer: "Yo’l." },
+            { label: "21-savol", question: "Lug’atdagi qaysi so’z doim «noto’g’ri» yoziladi?", answer: "«Noto’g’ri» so’zining o’zi." }
         ];
 
         // Har bir savolning o'z rangi (yashil rang faqat javob uchun)
         const sectorColors = [
             "#0072bc", "#b51923", "#a85a14", "#6a2c91", "#00707a",
             "#b84a00", "#2e4053", "#ad1457", "#283593", "#6d4c41",
-            "#7b1fa2", "#1565c0", "#c62828", "#455a64", "#8a6100"
+            "#7b1fa2", "#1565c0", "#c62828", "#455a64", "#8a6100",
+            "#0d47a1", "#880e4f", "#4e342e", "#4527a0", "#006064", "#bf360c"
         ];
         items.forEach((item, i) => item.color = sectorColors[i % sectorColors.length]);
 
@@ -595,8 +602,20 @@
                 return;
             }
 
-            // Bosilishi bilan musiqa davom etadi va baraban aylanadi
             drawWheel(currentRotation);
+
+            // Bitta savol qolsa, baraban aylanmaydi: savol o'zi chiqadi
+            if (activeItems.length === 1) {
+                currentSelectedItem = activeItems[0];
+                showQuestion();
+                // Ikki marta bosib yuborilsa, javob darrov ochilib ketmasin
+                const btn = document.getElementById("answerBtn");
+                btn.disabled = true;
+                setTimeout(() => btn.disabled = false, 600);
+                return;
+            }
+
+            // Bosilishi bilan musiqa davom etadi va baraban aylanadi
             triggerDirectSpin();
         });
 
@@ -633,4 +652,3 @@
         drawWheel(0);
     </script>
 </body>
-</html>
